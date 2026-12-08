@@ -84,6 +84,14 @@ assert.deepEqual(await find('rewind'), [], 'off: only the post text is searched'
 console.log('ok  off by default');
 
 // Turn it on: the ring fills while the language data downloads.
+const progress = await sw.evaluateHandle(() => {
+  const values = new Set();
+  chrome.storage.onChanged.addListener(({ ocrState }) => {
+    const state = ocrState?.newValue;
+    if (state?.phase === 'download') values.add(state.progress);
+  });
+  return values;
+});
 const t0 = Date.now();
 await ocrBtn.click();
 assert.equal(await ocrBtn.getAttribute('aria-pressed'), 'true');
@@ -91,15 +99,12 @@ await page.waitForFunction(() => document.getElementById('x-rewind').shadowRoot.
 await page.mouse.move(10, 790);
 await page.waitForTimeout(400);
 await page.screenshot({ path: `${shots}/ocr-download.png` });
-const progress = [];
 for (let s; (s = await get('ocrState'))?.phase !== 'ready';) {
   assert.notEqual(s?.phase, 'error', 'download or reading failed');
-  if (s?.phase === 'download') progress.push(s.progress);
   assert.ok(Date.now() - t0 < 180_000, `stuck at ${JSON.stringify(s)}`);
   await page.waitForTimeout(200);
 }
-console.log(`    ready in ${((Date.now() - t0) / 1000).toFixed(1)}s, progress seen: ${[...new Set(progress)].slice(0, 8).join(' ')}…`);
-assert.ok(new Set(progress).size > 2, 'progress moves in steps, not all at once');
+assert.ok((await progress.evaluate((values) => values.size)) > 2, 'progress moves in steps, not all at once');
 assert.equal(await ocrBtn.evaluate((b) => b.classList.contains('loading')), false);
 
 const ocr = await get('ocr');
@@ -136,7 +141,6 @@ console.log('ok  toggles; the second time needs no download');
 // Clearing the list drops what was read from its images.
 await page.locator('#x-rewind .clear').click();
 await page.locator('#x-rewind .clear').click();
-await page.waitForFunction(async () => true);
 for (let i = 0; i < 40 && Object.keys((await get('ocr')) || {}).length; i++) await page.waitForTimeout(250);
 assert.deepEqual(await get('ocr'), {});
 console.log('ok  clearing drops the text too');
