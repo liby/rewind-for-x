@@ -48,6 +48,13 @@
   // User-Name holds the display name, then "@handle · time".
   const displayName = (block) => textOf(block.firstElementChild || block).split('\n')[0].trim();
 
+  function snowflakeDate(id) {
+    const snowflake = BigInt(id);
+    // Earlier posts used sequential IDs without a timestamp.
+    if (snowflake <= 29700859247n) return '';
+    return new Date(Number(snowflake >> 22n) + 1288834974657).toISOString();
+  }
+
   function extract(article) {
     // Ads have no timestamp link; skip them.
     const time = own(article, 'a[href*="/status/"] time');
@@ -87,7 +94,7 @@
         : null,
       media,
       context: context ? textOf(context) : '',
-      postedAt: time?.getAttribute('datetime') || '',
+      postedAt: time?.getAttribute('datetime') || snowflakeDate(id),
     };
   }
 
