@@ -188,6 +188,36 @@ assert.equal(await page.locator('#x-rewind .count').textContent(), '4');
 await page.screenshot({ path: `${shots}/dark.png` });
 console.log('ok  dark theme; scrolling records the post below the fold');
 
+// The current timeline links the whole post and nests quoted articles inside it.
+await page.evaluate(() => window.scrollTo(0, 0));
+await page.evaluate(() => setTimeline(`
+  <div role="link" data-href="/alice/status/501"><article>
+    <div class="x-middot-group"><a href="/alice"><div dir="auto">Alice</div></a>
+      <span><a data-base-ui-tooltip-trigger href="/alice/status/501">1h</a></span></div>
+    <div dir="auto" class="whitespace-pre-wrap">my new post</div>
+    <a data-engagement-action="media" href="/alice/status/501/photo/1"><img src="${pic('#36c')}"></a>
+    <div role="link" data-slot="embedded-tweet-frame" data-href="/bob/status/502"><article>
+      <div class="x-middot-group"><a href="/bob"><div dir="auto">Bob</div></a>
+        <span><a data-base-ui-tooltip-trigger href="/bob/status/502">2h</a></span></div>
+      <div dir="auto" class="whitespace-pre-wrap">quoted post</div>
+    </article></div>
+  </article></div>
+  <div role="link" data-href="/brand/status/503"><article>
+    <div class="x-middot-group"><a href="/brand">@brand</a></div>
+    <div dir="auto" class="whitespace-pre-wrap">Ad from brand.example</div>
+  </article></div>`));
+await page.waitForTimeout(2500);
+assert.ok((await ids()).includes('501'));
+assert.ok(!(await ids()).includes('502'));
+assert.ok(!(await ids()).includes('503'));
+await page.reload();
+const fresh = (await stored()).find((i) => i.id === '501');
+assert.equal(fresh.url, 'https://x.com/alice/status/501');
+assert.equal(fresh.name, 'Alice');
+assert.equal(fresh.media.length, 1);
+assert.equal(fresh.text, 'my new post');
+assert.deepEqual(fresh.quote, { name: 'Bob', text: 'quoted post' });
+
 assert.deepEqual(errors, []);
 await ctx.close();
 console.log('all passed');

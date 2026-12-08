@@ -4,7 +4,9 @@
   const MAX_ITEMS = 3000; // oldest are dropped beyond this
   const PAGE = 80; // cards rendered per "page" in the drawer
   const SESSION_GAP = 10 * 60 * 1000; // a gap this long starts a new divider
-  const TWEET = 'article[data-testid="tweet"]';
+  const TWEET = 'article[data-testid="tweet"], [role="link"][data-href*="/status/"] > article:not(article article)';
+  const NAME = '[data-testid="User-Name"], .x-middot-group a:has([dir="auto"])';
+  const TEXT = '[data-testid="tweetText"], [dir="auto"].whitespace-pre-wrap';
 
   const t = (k, ...subs) => chrome.i18n.getMessage(k, subs.map(String)) || k;
   const alive = () => {
@@ -49,22 +51,22 @@
   function extract(article) {
     // Ads have no timestamp link; skip them.
     const time = own(article, 'a[href*="/status/"] time');
-    if (!time) return null;
-    const m = time.closest('a').getAttribute('href').match(/^\/([^/?#]+)\/status\/(\d+)/);
+    const link = time?.closest('a') || own(article, '.x-middot-group a[data-base-ui-tooltip-trigger][href*="/status/"]');
+    const m = link?.getAttribute('href').match(/^\/([^/?#]+)\/status\/(\d+)/);
     if (!m) return null;
     const [, handle, id] = m;
 
-    const nameBlock = own(article, '[data-testid="User-Name"]');
+    const nameBlock = own(article, NAME);
     const name = (nameBlock && displayName(nameBlock)) || handle;
-    const text = own(article, '[data-testid="tweetText"]');
-    const quoteText = quoted(article, '[data-testid="tweetText"]');
-    const quoteName = quoted(article, '[data-testid="User-Name"]');
-    const avatar = own(article, '[data-testid="Tweet-User-Avatar"] img');
+    const text = own(article, TEXT);
+    const quoteText = quoted(article, TEXT);
+    const quoteName = quoted(article, NAME);
+    const avatar = own(article, '[data-testid="Tweet-User-Avatar"] img, .x-avatar img');
     const context = article.querySelector('[data-testid="socialContext"]');
 
     const media = [];
     const mediaEls = article.querySelectorAll(
-      '[data-testid="tweetPhoto"] img, [data-testid="videoPlayer"] video[poster], [data-testid="card.wrapper"] img'
+      '[data-testid="tweetPhoto"] img, [data-testid="card.wrapper"] img, [data-engagement-action="media"] img, video[poster]'
     );
     for (const el of mediaEls) {
       if (inQuote(el, article)) continue;
@@ -85,7 +87,7 @@
         : null,
       media,
       context: context ? textOf(context) : '',
-      postedAt: time.getAttribute('datetime') || '',
+      postedAt: time?.getAttribute('datetime') || '',
     };
   }
 
