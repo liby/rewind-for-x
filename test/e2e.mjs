@@ -204,11 +204,16 @@ await page.evaluate((id) => setTimeline(`
       <div dir="auto" class="whitespace-pre-wrap">quoted post</div>
     </article></div>
   </article></div>
-  <div role="link" data-href="/brand/status/503"><article>
+  <div role="article" data-href="/carol/status/504"><article role="none">
+    <div class="x-middot-group"><a data-base-ui-tooltip-trigger href="/carol/status/504">2h</a></div>
+    <div dir="auto" class="whitespace-pre-wrap">another post</div>
+  </article></div>
+  <div role="article" data-href="/brand/status/503"><article role="none">
     <div class="x-middot-group"><a href="/brand">@brand</a></div>
     <div dir="auto" class="whitespace-pre-wrap">Ad from brand.example</div>
   </article></div>`), postId);
 await page.waitForTimeout(2500);
+assert.ok((await ids()).includes('504'), 'records a post inside a role=article wrapper');
 assert.ok(!(await ids()).includes('502'));
 assert.ok(!(await ids()).includes('503'));
 await page.reload();

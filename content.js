@@ -4,7 +4,7 @@
   const MAX_ITEMS = 3000; // oldest are dropped beyond this
   const PAGE = 80; // cards rendered per "page" in the drawer
   const SESSION_GAP = 10 * 60 * 1000; // a gap this long starts a new divider
-  const TWEET = 'article[data-testid="tweet"], [role="link"][data-href*="/status/"] > article:not(article article)';
+  const TWEET = 'article[data-testid="tweet"], :is([role="link"], [role="article"])[data-href*="/status/"] > article:not(article article)';
   const NAME = '[data-testid="User-Name"], .x-middot-group a:has([dir="auto"])';
   const TEXT = '[data-testid="tweetText"], [dir="auto"].whitespace-pre-wrap';
 
